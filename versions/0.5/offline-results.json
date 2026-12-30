@@ -1,0 +1,1 @@
+{"mode": "exact", "seed": 505, "per_family": 50, "correct": {"arithmetic": 50, "constraints": 50, "routes": 50}, "total_correct": 150, "total": 150, "calls": 0, "seconds": 0.102}
