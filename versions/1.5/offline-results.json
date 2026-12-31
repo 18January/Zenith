@@ -1,0 +1,30 @@
+[
+  {
+    "mode": "exact",
+    "seed": 505,
+    "per_family": 50,
+    "correct": {
+      "arithmetic": 50,
+      "constraints": 50,
+      "routes": 50
+    },
+    "total_correct": 150,
+    "total": 150,
+    "calls": 0,
+    "seconds": 0.112
+  },
+  {
+    "mode": "exact",
+    "seed": 991,
+    "per_family": 100,
+    "correct": {
+      "arithmetic": 100,
+      "constraints": 100,
+      "routes": 100
+    },
+    "total_correct": 300,
+    "total": 300,
+    "calls": 0,
+    "seconds": 0.203
+  }
+]
