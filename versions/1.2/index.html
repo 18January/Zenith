@@ -1,0 +1,97 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Zenith · January World</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f5ef;color:#1c2926;font:15px/1.55 system-ui}main,header{max-width:1090px;margin:auto;padding:22px}header,.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}header{border-bottom:1px solid #d6dcd4}b{font-size:20px;letter-spacing:-1px}small,label,pre,.tag{font:12px/1.6 monospace}.tag{border:1px solid #bfcdbf;padding:5px 12px;border-radius:30px}h1{font-size:clamp(38px,6vw,64px);letter-spacing:-.065em;margin:10px 0 0;font-weight:550}h2{font-size:20px;letter-spacing:-.6px;margin:0 0 10px}p{color:#546460;margin:6px 0 17px}section{border:1px solid #d9ded5;padding:23px;background:white;border-radius:19px;margin:15px 0}button,input,select,textarea{font:inherit;border:1px solid #d5ddd6;background:#f6f8f4;color:inherit;border-radius:10px;padding:10px 14px;max-width:100%}button{cursor:pointer;font-weight:550}button:hover{border-color:#199277}button:disabled{opacity:.5;cursor:wait}.primary{background:#bcf86f;color:#142e23;border:0}textarea{font:15px/1.7 monospace;resize:vertical;width:100%;margin:12px 0;background:white}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}#output{min-height:130px;font:16px/1.65 system-ui;white-space:pre-wrap;overflow-wrap:anywhere}aside{background:#102e29;color:#f5fff6;border-radius:19px;padding:24px;margin:15px 0;overflow:hidden;position:relative}aside small{color:#bcf86f}svg{width:100%;height:103px}article{display:grid;grid-template-columns:1.45fr 1fr;gap:16px}article>*{min-width:0}#secret{background:#eefbdc;padding:12px}#keylist div{border-top:1px solid #ddd;padding:10px 0}a{color:inherit}#notice{color:#963422} @media(max-width:740px){article{display:block}section,aside,main{padding:16px}}
+select{min-width:0;max-width:100%}.row{flex-wrap:wrap}pre,#output{overflow-wrap:anywhere;white-space:pre-wrap}article>*{min-width:0}#thread{white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;overflow:auto;font-size:14px;color:#365147;margin:10px 0}</style>
+<header><b>◭ &nbsp; Zenith <small> 1.2 / JANUARY WORLD</small></b><a href="#keys" class=tag>API keys ↘</a></header>
+<main><div class=row><h1>Reasoning lab</h1><span class=tag id=status>Connecting…</span></div>
+<div id=notice role=alert></div>
+<article><section><div class=row><select aria-label="Engine" id=engine><option value=zenith-agent>Zenith Agent</option><option value=zenith-local>Exact tools</option><option value=zenith>Connected model</option></select><select aria-label="Effort" id=level><option>adaptive</option><option>auto</option><option>direct</option><option>review</option><option selected>deep</option><option>max</option><option>ultra</option></select></div>
+<div class=row style="margin-top:12px"><small>EXAMPLES</small><select id=examples aria-label="Example"><option value=flow>Multi-step analysis</option><option value=proof>Polynomial proof</option><option value=code>Compare expressions</option><option value=schedule>Project planning</option><option value=bayes>Conditional probability</option><option value=memory>Session calculator</option><option value=make24>Neural search · 24</option><option value=logic>Logical inference</option><option value=integer>Integer constraints</option><option value=calc>Fractions</option><option value=route>Shortest path</option><option value=count>Count solutions</option></select></div>
+<textarea id=task aria-label="Task" rows=7></textarea><div id=thread></div><button id=clear>Clear conversation</button><p id=hint></p>
+<div class=row><button id=example>Load example</button><div><button id=compare>Compare</button> <button class=primary id=run>Run task ↗</button></div></div></section>
+<aside><small id=kind>01 / RESULT</small><svg viewBox="0 0 320 100" aria-hidden=true id=wave></svg><div id=output aria-live=polite>Run the example to compute project duration and cost.</div><small id=metrics></small></aside></article>
+<section><h2>Run details</h2><p id=roles></p><pre id=trace>Stage times and model names appear here after each run.</pre></section>
+<section id=keys><h2>API keys</h2><p>Give each app a separate key. Copy it once and keep it on your server.</p><div class=row><input id=name placeholder="App name" maxlength=48 aria-label="App name"><button class=primary id=create>+ Generate key</button></div><pre hidden id=secret></pre><div id=keylist></div></section>
+<section><div class=row><h2>Try the API</h2><button id=copy>Copy curl</button></div><p>Set ZENITH_KEY in your terminal first. This request follows your current task.</p><pre id=sample></pre></section></main>
+<script>
+const $=id=>document.getElementById(id), admin=location.hash.slice(1)||sessionStorage.admin
+if(admin)sessionStorage.admin=admin
+history.replaceState(null,'','/')
+for(let i=0;i<28;i++)$('wave').innerHTML+='<path d="M0 85 Q70 '+(110-i*3)+' 135 '+(47+i)+' T250 '+(12+i*3)+' L320 80" fill="none" stroke="#bcf86f" opacity=".55" stroke-width=".7"/>'
+async function api(path,data={}){
+ const r=await fetch(path,{method:'POST',headers:{Authorization:'Bearer '+admin,'Content-Type':'application/json'},body:JSON.stringify(data)})
+ const j=await r.json()
+ if(!r.ok)throw Error(r.status===401?'Open the private link printed by server.py.':j.error.message)
+ return j
+}
+window.onunhandledrejection=e=>$('notice').textContent=e.reason.message
+async function refresh(){
+ const j=await api('/list')
+ $('status').textContent='● '+j.model
+ $('roles').textContent=j.roles.base?'Primary · '+j.roles.base+'    /    Alternate · '+j.roles.alternate+'    /    Critic · '+j.roles.critic:'Local reasoning is available offline. Connect a provider for general reasoning.'
+ $('keylist').replaceChildren()
+ for(const [id,name,n] of j.keys){
+ const row=document.createElement('div'),btn=document.createElement('button')
+ row.className='row';row.textContent=(name||'Untitled')+' · '+id+'… · '+n+' requests'
+ btn.textContent='Revoke';btn.onclick=async()=>{if(confirm('Revoke '+id+'?')){await api('/revoke',{value:id});$('secret').hidden=true;refresh()}}
+ row.append(btn);$('keylist').append(row)
+ }
+}
+$('create').onclick=async()=>{const j=await api('/issue',{value:$('name').value});$('secret').textContent=j.key;$('secret').hidden=false;$('name').value='';refresh()}
+const ondevice=()=>$('engine').value==='zenith-agent'
+let turns=[]
+function clearThread(){turns=[];$('thread').textContent='';$('output').textContent='Ready';$('trace').textContent='';update()}
+$('clear').onclick=clearThread
+const local=()=>$('engine').value==='zenith-local'
+function body(level){
+ if(ondevice())return {model:level==='direct'?'zenith-base':'zenith-agent',messages:[...turns,{role:'user',content:$('task').value}],max_calls:1,max_tokens:256}
+ return {...(local()&&$('examples').value==='memory'?{session:'dashboard'}:{}),model:local()?'zenith-local':'zenith-'+level,messages:[{role:'user',content:$('task').value}],max_calls:local()?0:({direct:1,review:3,deep:5,auto:5,max:9,ultra:12,adaptive:9})[level]}}
+function update(){
+ const l=$('level').value
+ $('level').hidden=local();$('compare').hidden=local()||l==='direct'
+ $('hint').textContent=local()?($('examples').value==='memory'?'Run the assignment, then enter calc $rate*80. Enter forget to clear this session.':'Runs locally with zero model calls. Select an example to try another tool.'):({adaptive:'3, 6 or 9 calls · Check agreement and escalate disagreements',ultra:'9–12 calls · Parallel solutions, exact checks, two judges and a rechecked repair',direct:'1 call · Base model',review:'3 calls · Draft, audit, revision',deep:'Up to 5 calls · Two answers and two independent reviews',max:'Up to 9 calls · Two solutions, formalization, three reviews, synthesis, challenge and optional repair',auto:'Up to 5 calls · Stop early on matching short answers'})[l]+(l==='direct'?'':'. Compare adds one direct call')+'. Provider charges may apply.'
+ $('clear').hidden=!ondevice()
+ if(ondevice()){
+  $('level').hidden=true;$('compare').hidden=false
+  $('hint').textContent='On device · Compare runs Qwen alone and with Zenith. Follow up using “multiply that by 3”.'
+ }
+ $('sample').textContent='curl '+location.origin+'/v1/chat/completions -H "Authorization: Bearer $ZENITH_KEY" -H "Content-Type: application/json" -d '+ "'"+JSON.stringify(body(l),null,2).replaceAll("'","'\\''")+"'"
+}
+function example(){clearThread();
+ $('examples').hidden=!local()
+ const examples={memory:'let rate = 3/8',flow:'flow [{"name":"time","task":"schedule\u005cnA 4\u005cnB 7\u005cnC 2 A B"},{"name":"cost","task":"calc $time*125"}]',proof:'prove (x+7)**2 = x*x+14*x+49',code:'compare x in -5..8\nx//2\n(x+1)//2',schedule:'schedule\nA 4\nB 7\nC 2 A B',bayes:'bayes red\nred 1/4 1/2\nblue 3/4 1/6',make24:'make24 3 3 8 8',logic:'logic\nnot a or b\nnot b or c\na\n? c',calc:'calc (0.1 + 0.2) / (7/9 - 1/3)',route:'route A D\nA B 2\nB D 8\nA C 5\nC D 1\nB C 1',count:'count x,y in 1..30\nx+y=31\nx<y'}
+ $('task').value=local()&&examples[$('examples').value]|| (local()?'solve x,y,z in 0..50\nx+y+z=30\n2*x+3*y+5*z=104\nx-y=2':'A shop sells 30 items for $104. Prices are $2, $3 and $5. It sold two more $2 items than $3 items. Find all possible counts and check your answer.')
+ if(ondevice())$('task').value='What is 18% of 250?'
+ update()
+}
+async function run(compare){
+ const l=ondevice()?'agent':$('level').value, payloads=(compare?['direct',l]:[l]).map(body)
+ $('clear').disabled=$('engine').disabled=$('task').disabled=$('run').disabled=$('compare').disabled=true
+ $('output').textContent='Working…';$('metrics').textContent=''
+ try{
+ let answers=[]; $('trace').textContent=''
+ for(const p of payloads){
+ const r=await api('/v1/chat/completions',p),m=r.zenith
+ const info=m.calls?m.calls+' calls · '+(m.tokens??'unknown')+' tokens':(m.tool||m.route)+' · 0 calls'
+ const detail=m.steps?m.steps.map(s=>s.name+' = '+s.output).join(' · '):m.counterexample?JSON.stringify(m.counterexample):m.branches?m.branches+" of "+m.available+" first moves searched":m.witnesses?JSON.stringify(m.witnesses):m.path?.length?'Path · '+m.path.join(' → '):m.assignments?m.matches+' found in '+m.assignments+' assignments':''
+ answers.push(m.effort.toUpperCase()+' · '+info+' · '+m.seconds+'s\n'+r.choices[0].message.content+(detail?'\n'+detail:''))
+ $('trace').textContent+=m.effort.toUpperCase()+' / '+m.status+'\n'+m.stages.map(t=>t.stage+' · '+t.model+' · '+t.seconds+'s').join('\n')+'\n\n'
+ if(!m.calls)$('trace').textContent+=JSON.stringify(m,null,2)
+ if(p.model==='zenith-agent' && r.choices[0].finish_reason==='stop'){
+ turns=[...p.messages,r.choices[0].message].slice(-8)
+ $('thread').textContent=turns.map(t=>(t.role==='user'?'You · ':'Zenith · ')+t.content).join('\n')
+ $('task').value=''
+ $('trace').textContent+=m.route+' · '+(m.translation||'')+'\n'
+ }
+ if(m.checks)$('trace').textContent+=m.translation+' · '+m.review_passes+(m.effort==='adaptive'?' review gate':'/2 judges passed')+' · unverified\n'+m.checks.map(c=>c.task+' → '+c.result).join('\n')+'\n'
+ if(m.calculation)$('trace').textContent+=m.calculation.task+' → '+m.calculation.result+'\n'+m.calculation.scope+'\n'
+ $('output').textContent=answers.join('\n\n')+(answers.length<payloads.length?'\n\nRunning comparison…':'')
+ }
+ }catch(e){$('output').textContent=$('output').textContent.replace(/Working…|Running comparison…/g,'')+e.message}
+ finally{$('clear').disabled=$('engine').disabled=$('task').disabled=$('run').disabled=$('compare').disabled=false;update();refresh()}
+}
+$('run').onclick=()=>run(false);$('compare').onclick=()=>run(true)
+$('copy').onclick=async()=>{await navigator.clipboard.writeText($('sample').textContent);$('copy').textContent='Copied';setTimeout(()=>$('copy').textContent='Copy curl',1400)}
+$('examples').onchange=$('engine').onchange=$('example').onclick=example;$('level').onchange=$('task').oninput=update
+example();refresh()
+</script></html>
